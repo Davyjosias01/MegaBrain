@@ -114,6 +114,7 @@ Toda sprint segue o mesmo ciclo de trabalho, definido pelo componente curricular
 | Diretório | Conteúdo |
 |---|---|
 | [`src/`](src/) | Código-fonte dos componentes do LLM (tokenizador, embeddings, atenção, blocos Transformer, modelo GPT, treinamento, pesos pré-treinados e fine-tuning) |
+| [`app/`](app/) | Extensão: página web local para conversar com o modelo de instruções da Sprint 6 (`uv run python app/servidor.py`) |
 | [`notebook/`](notebook/) | Notebooks Jupyter de exploração, demonstração e visualização de cada etapa |
 | [`sprints/`](sprints/) | Corpus `the-verdict.txt`, usado desde a Sprint 2, e as bases da Sprint 6 em `sprints/dados/` (spam e instruções) |
 | [`technical-glossary/`](technical-glossary/) | Glossário técnico cumulativo, organizado por capítulo |
