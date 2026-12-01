@@ -42,6 +42,7 @@ __all__ = [
     "perplexidade",
     "avaliar_modelo",
     "treinar_modelo",
+    "fator_da_taxa",
     "gerar_amostra",
     "ConfigTreinamento",
 ]
@@ -127,6 +128,38 @@ def avaliar_modelo(
     return perda_treino, perda_validacao
 
 
+def fator_da_taxa(
+    passo: int,
+    total_passos: int,
+    passos_aquecimento: int = 0,
+    decaimento_cosseno: bool = False,
+    fracao_minima: float = 0.0,
+) -> float:
+    """Fração da taxa de aprendizado máxima a usar no ``passo`` — Apêndice D do livro.
+
+    Duas fases, ambas opcionais:
+
+    - **aquecimento linear**: nos primeiros ``passos_aquecimento`` passos a taxa
+      sobe em linha reta até a máxima. No começo os pesos da parte nova do
+      modelo (ou o estado do otimizador) ainda não estão ajustados, e passos
+      grandes desestabilizam o treino;
+    - **decaimento cosseno**: depois do aquecimento, a taxa desce pela metade de
+      uma onda cosseno, da máxima até ``fracao_minima`` dela no último passo.
+      Passos menores no fim permitem ajustes finos em vez de oscilar em torno
+      do mínimo.
+
+    Sem aquecimento e sem decaimento devolve sempre 1,0: a taxa constante das
+    Sprints 5 e 6.
+    """
+    if passos_aquecimento > 0 and passo < passos_aquecimento:
+        return (passo + 1) / passos_aquecimento
+    if not decaimento_cosseno:
+        return 1.0
+    restantes = max(1, total_passos - passos_aquecimento - 1)
+    progresso = min(1.0, (passo - passos_aquecimento) / restantes)
+    return fracao_minima + (1.0 - fracao_minima) * 0.5 * (1.0 + math.cos(math.pi * progresso))
+
+
 def treinar_modelo(
     modelo: nn.Module,
     loader_treino,
@@ -139,6 +172,11 @@ def treinar_modelo(
     contexto_inicial: str | None = None,
     tokenizador=None,
     tokens_amostra: int = 50,
+    passos_aquecimento: int = 0,
+    decaimento_cosseno: bool = False,
+    fracao_minima: float = 0.0,
+    corte_gradiente: float | None = None,
+    passos_acumulacao: int = 1,
 ) -> dict[str, list]:
     """Laço de treinamento do GPT — ``train_model_simple`` da seção 5.2.
 
@@ -158,31 +196,66 @@ def treinar_modelo(
     ``tokens_amostra`` tokens a partir dele (``gerar_amostra``, greedy). Usar
     sempre o mesmo contexto torna as amostras comparáveis entre épocas.
 
+    Técnicas do Apêndice D, todas desligadas por padrão (com os valores
+    padrão o laço é exatamente o da seção 5.2):
+
+    - ``passos_aquecimento``, ``decaimento_cosseno``, ``fracao_minima``: a taxa
+      de aprendizado varia ao longo do treino (``fator_da_taxa``). A taxa
+      máxima é a que o otimizador tinha ao entrar na função;
+    - ``corte_gradiente``: se a norma do gradiente passar desse valor, ele é
+      reduzido para essa norma antes da atualização (``clip_grad_norm_``), o
+      que impede que um lote atípico dê um passo grande demais;
+    - ``passos_acumulacao``: soma os gradientes de ``n`` lotes antes de
+      atualizar os pesos. Equivale a treinar com um lote ``n`` vezes maior sem
+      gastar a memória dele: a atualização fica menos ruidosa, e há ``n`` vezes
+      menos atualizações por época.
+
+    ``passo`` continua contando **lotes**, com ou sem acumulação, para que os
+    históricos sejam comparáveis.
+
     Returns:
-        ``{"passo", "epoca", "tokens_vistos", "perda_treino", "perda_validacao"}``,
-        listas alinhadas, uma entrada por avaliação; e ``"amostras"``, uma
-        entrada por época (vazia se não houver ``contexto_inicial``).
+        ``{"passo", "epoca", "tokens_vistos", "perda_treino", "perda_validacao",
+        "taxa_aprendizado"}``, listas alinhadas, uma entrada por avaliação; e
+        ``"amostras"``, uma entrada por época (vazia se não houver
+        ``contexto_inicial``).
     """
+    if passos_acumulacao < 1:
+        raise ValueError("passos_acumulacao deve ser pelo menos 1.")
     historico: dict[str, list] = {
         "passo": [],
         "epoca": [],
         "tokens_vistos": [],
         "perda_treino": [],
         "perda_validacao": [],
+        "taxa_aprendizado": [],
         "amostras": [],
     }
     tokens_vistos = 0
     passo = -1
+    lotes_por_epoca = len(loader_treino)
+    total_passos = num_epocas * lotes_por_epoca
+    taxas_maximas = [grupo["lr"] for grupo in otimizador.param_groups]
+    treinaveis = [p for p in modelo.parameters() if p.requires_grad]
 
     for epoca in range(1, num_epocas + 1):
         modelo.train()
-        for entrada, alvo in loader_treino:
-            otimizador.zero_grad()
-            perda = perda_do_lote(entrada, alvo, modelo, dispositivo)
-            perda.backward()
-            otimizador.step()
-            tokens_vistos += entrada.numel()
+        otimizador.zero_grad()
+        for indice, (entrada, alvo) in enumerate(loader_treino):
             passo += 1
+            fator = fator_da_taxa(passo, total_passos, passos_aquecimento, decaimento_cosseno, fracao_minima)
+            for grupo, taxa_maxima in zip(otimizador.param_groups, taxas_maximas):
+                grupo["lr"] = taxa_maxima * fator
+
+            perda = perda_do_lote(entrada, alvo, modelo, dispositivo)
+            (perda / passos_acumulacao).backward()   # os gradientes dos lotes se somam até a atualização
+            tokens_vistos += entrada.numel()
+
+            # Atualiza a cada `passos_acumulacao` lotes e no último lote da época, para não perder o resto.
+            if (indice + 1) % passos_acumulacao == 0 or indice + 1 == lotes_por_epoca:
+                if corte_gradiente is not None:
+                    torch.nn.utils.clip_grad_norm_(treinaveis, max_norm=corte_gradiente)
+                otimizador.step()
+                otimizador.zero_grad()
 
             if passo % frequencia_avaliacao == 0:
                 perda_treino, perda_validacao = avaliar_modelo(
@@ -193,6 +266,7 @@ def treinar_modelo(
                 historico["tokens_vistos"].append(tokens_vistos)
                 historico["perda_treino"].append(perda_treino)
                 historico["perda_validacao"].append(perda_validacao)
+                historico["taxa_aprendizado"].append(otimizador.param_groups[0]["lr"])
                 print(
                     f"  época {epoca:>3} | passo {passo:>5} | "
                     f"perda treino {perda_treino:.3f} | perda validação {perda_validacao:.3f}"
@@ -204,6 +278,8 @@ def treinar_modelo(
             )
             historico["amostras"].append(amostra)
             print(f"  amostra (época {epoca}): {amostra!r}")
+    for grupo, taxa_maxima in zip(otimizador.param_groups, taxas_maximas):
+        grupo["lr"] = taxa_maxima                    # devolve o otimizador com a taxa que ele tinha
     return historico
 
 
