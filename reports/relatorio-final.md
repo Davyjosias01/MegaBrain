@@ -153,8 +153,10 @@ Três ideias atravessam o projeto e só ficam completas no final:
   conteúdo com frequência: é um modelo de 124 milhões de parâmetros ajustado em 913 exemplos.
 - **Um único treino por configuração.** Os experimentos da Sprint 6 usam uma semente; diferenças de 1 a
   2 pontos de acurácia num teste de 262 mensagens (cada mensagem vale 0,4 ponto) não são conclusivas.
-- **Fora do escopo:** LoRA (Apêndice E), *warmup* e decaimento da taxa de aprendizado (Apêndice D) e
-  modelos maiores que o 124M.
+- **Fora do escopo:** LoRA (Apêndice E) e modelos maiores que o 124M. O *warmup*, o decaimento da taxa de
+  aprendizado e o corte de gradiente (Apêndice D) foram implementados depois, como opções de
+  `treinar_modelo` desligadas por padrão; nenhum resultado deste relatório as usa, e o efeito delas na
+  perda não foi medido.
 
 ## 6. Como reproduzir
 

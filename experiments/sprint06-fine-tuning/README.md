@@ -48,6 +48,7 @@ Todos os artefatos vão para [`results-by-sprints/sprint06/`](../../results-by-s
 | `treinar_instrucoes.py` | fine-tuning de instruções: 2 épocas, AdamW `lr = 5e-5`, `wd = 0,1`, lote 8, 6 últimos blocos + norma final | ver `instrucoes-config.json` |
 | `exp05_respostas_de_teste.py` | gera as respostas às 107 instruções de teste com o modelo pré-treinado e com o ajustado | minutos |
 | `exp06_avaliacao_das_respostas.py` | correspondência exata, F1 de palavras, comprimento das respostas e amostra para leitura | segundos |
+| `ensinar_respostas.py` | extensão: fine-tuning curto que ensina pares pergunta → resposta de um `.json` a um modelo já ajustado, medindo o antes e o depois; grava um checkpoint novo | 4 min (small) |
 
 `comum.py` concentra o que é compartilhado: caminhos, semente, dispositivo, as configurações dos dois
 treinos (`TREINO_CLASSIFICADOR`, `TREINO_INSTRUCOES`), o treino parametrizável do classificador e a
