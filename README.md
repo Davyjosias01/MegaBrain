@@ -86,34 +86,12 @@ flowchart LR
 
 ---
 
-## Metodologia de desenvolvimento
-
-Toda sprint segue o mesmo ciclo de trabalho, definido pelo componente curricular:
-
-**Leitura → Glossário → Quiz → Implementação → Experimentação → Análise**
-
-1. **Leitura orientada** — leitura prévia dos capítulos indicados, priorizando a compreensão dos
-   conceitos, da arquitetura dos algoritmos e das relações entre os componentes do modelo.
-2. **Glossário técnico** — registro cumulativo dos termos introduzidos no capítulo. O glossário não é
-   uma tradução: cada entrada descreve o significado do termo e sua **função dentro do modelo de
-   linguagem**. Detalhes do formato em [`technical-glossary/`](technical-glossary/).
-3. **Quiz** — avaliação individual e periódica de compreensão conceitual, podendo cobrir conceitos,
-   interpretação de código, parâmetros e operações matemáticas.
-4. **Implementação** — atividade prática correspondente ao capítulo. A reprodução literal do código do
-   livro ou de repositórios públicos não caracteriza o desenvolvimento da atividade; a implementação
-   deve demonstrar domínio dos conceitos.
-5. **Experimentação** — variação de parâmetros, configurações ou dados, para observar o impacto sobre
-   comportamento, desempenho ou custo computacional.
-6. **Análise dos resultados** — interpretação técnica dos resultados, relacionando-os aos conceitos
-   estudados. Gráficos e números isolados, sem discussão, não bastam.
-
----
-
 ## Estrutura do repositório
 
 | Diretório | Conteúdo |
 |---|---|
 | [`src/`](src/) | Código-fonte dos componentes do LLM (tokenizador, embeddings, atenção, blocos Transformer, modelo GPT, treinamento, pesos pré-treinados e fine-tuning) |
+| [`app/`](app/) | Extensão: página web local para conversar com o modelo de instruções da Sprint 6 (`uv run python app/servidor.py`) |
 | [`notebook/`](notebook/) | Notebooks Jupyter de exploração, demonstração e visualização de cada etapa |
 | [`sprints/`](sprints/) | Corpus `the-verdict.txt`, usado desde a Sprint 2, e as bases da Sprint 6 em `sprints/dados/` (spam e instruções) |
 | [`technical-glossary/`](technical-glossary/) | Glossário técnico cumulativo, organizado por capítulo |
@@ -175,48 +153,99 @@ Se todas as verificações forem aprovadas, o ambiente está pronto para as pró
 
 ---
 
-## Cronograma
+## Conversar com o modelo
 
-| Data | Sprint | Capítulo | Atividades |
-|---|---|---|---|
-| 30/07 | Sprint 0 | Preparação | Apresentação do projeto, organização dos grupos, instalação do ambiente (Python, Git, PyTorch) e estruturação do repositório |
-| 06/08 | Sprint 1 | Cap. 1 | Introdução aos LLMs. Leitura orientada, glossário, Quiz 1 e mapa conceitual da arquitetura GPT |
-| 13/08 | Sprint 1 | Cap. 1 | Discussão técnica, apresentação dos conceitos fundamentais e entrega da Sprint 1 |
-| 20/08 | Sprint 2 | Cap. 2 | Tokenização, vocabulário, Token IDs e preparação dos conjuntos de dados |
-| 27/08 | Sprint 2 | Cap. 2 | Embeddings, Positional Embeddings, DataLoader, experimentos e entrega da Sprint 2 |
-| 03/09 | Sprint 3 | Cap. 3 | Introdução aos mecanismos de *attention* e implementação de *self-attention* |
-| 10/09 | Sprint 3 | Cap. 3 | Scaled Dot-Product Attention, Causal Attention e experimentação |
-| 17/09 | Sprint 3 | Cap. 3 | Multi-Head Attention, experimentos comparativos e documentação técnica |
-| 24/09 | Sprint 3 | Cap. 3 | Integração dos mecanismos de atenção, Quiz 3 e entrega da Sprint 3 |
-| 01/10 | — | — | Simpósio das Engenharias (sem entrega) |
-| 08/10 | — | — | Avaliação A1/2 — Lógica Fuzzy (sem entrega) |
-| 15/10 | Sprint 4 | Cap. 4 | Arquitetura GPT, Transformer Block, Layer Normalization e Feed Forward Network |
-| 22/10 | Sprint 4 | Cap. 4 | Residual Connections, integração dos blocos Transformer e construção do modelo GPT |
-| 29/10 | Sprint 4 | Cap. 4 | Inferência, geração de texto, experimentos, documentação e entrega da Sprint 4 |
-| 05/11 | Sprint 5 | Cap. 5 | Treinamento do modelo, função de perda, otimizadores e ciclo de treinamento |
-| 12/11 | Sprint 5 | Cap. 5 | Avaliação do treinamento, geração de texto, experimentos com hiperparâmetros e documentação |
-| 19/11 | Sprint 6 | Cap. 6 e 7 | Fine-Tuning, adaptação para tarefas específicas, integração do projeto e preparação da apresentação |
-| 26/11 | — | — | Avaliação A1/3 — Redes Neurais (sem entrega) |
-| 03/12 | Entrega Final | Projeto completo | Repositório final, glossário consolidado e relatório técnico |
+O modelo de instruções da Sprint 6 pode ser usado numa página de chat local, servida por
+[`app/servidor.py`](app/servidor.py) com o mesmo `GPTModel` de `src/`. É uma extensão, fora do enunciado
+das sprints.
 
-### Situação atual
+### Requisitos
 
-| Sprint | Situação |
-|---|---|
-| Sprint 0 — Preparação do ambiente | Concluída |
-| Sprint 1 — Capítulo 1 | Concluída |
-| Sprint 2 — Capítulo 2 | Concluída |
-| Sprint 3 — Capítulo 3 | Concluída |
-| Sprint 4 — Capítulo 4 | Concluída |
-| Sprint 5 — Capítulo 5 | Concluída |
-| Sprint 6 — Capítulos 6 e 7 | Concluída |
-| Entrega final | Concluída — [relatório técnico final](reports/relatorio-final.md) e [glossário consolidado](technical-glossary/glossario-consolidado.md) |
+- O ambiente da seção [Ambiente de desenvolvimento](#ambiente-de-desenvolvimento) (`uv sync`). A página não
+  usa nenhuma dependência além das do projeto.
+- **Um checkpoint do fine-tuning de instruções em `modelos/`.** Arquivos de modelo não são versionados
+  (têm de 0,6 a 1,7 GB), então ele precisa ser gerado ou copiado para lá.
+- **Memória livre:** cerca de 2 GB para o GPT-2 small e 4 GB para o medium. Não precisa de GPU.
+- **Disco e internet, só na primeira vez:** o treino baixa os pesos do GPT-2 small (548 MB) e grava um
+  checkpoint de 635 MB.
+
+### Passo a passo
+
+1. Gere o modelo. O treino da Sprint 6 leva cerca de 15 minutos em CPU e grava `modelos/instrucoes-gpt2.pt`:
+
+   ```bash
+   uv run python experiments/sprint06-fine-tuning/treinar_instrucoes.py
+   ```
+
+   Quem treinou no Colab com [`megabrain-colab.ipynb`](notebook/megabrain-colab.ipynb) pode, em vez disso,
+   baixar o `instrucoes-gpt2.pt` do Drive para a pasta `modelos/`.
+
+2. Suba a página:
+
+   ```bash
+   uv run python app/servidor.py
+   ```
+
+3. Abra <http://127.0.0.1:8000> no navegador. `Ctrl+C` no terminal encerra.
+
+Para usar outro arquivo de modelo ou outra porta (se a 8000 estiver ocupada):
+
+```bash
+uv run python app/servidor.py --modelo modelos/instrucoes-medium.pt --porta 8010
+```
+
+### O que esperar
+
+O modelo só entende **inglês**, responde cada mensagem **sem lembrar das anteriores** e acerta o formato da
+resposta com mais frequência que o conteúdo. Na CPU usada no projeto, o small gera cerca de 4 tokens por
+segundo e o medium, 2,5. O funcionamento da página e do servidor está em [`app/README.md`](app/README.md).
+
+### Ensinar uma resposta ao modelo
+
+[`ensinar_respostas.py`](experiments/sprint06-fine-tuning/ensinar_respostas.py) faz um fine-tuning curto
+com pares pergunta → resposta de um arquivo `.json` e grava um checkpoint novo, sem alterar o de partida:
+
+```bash
+uv run python experiments/sprint06-fine-tuning/ensinar_respostas.py
+```
+
+Com o arquivo de exemplo (duas respostas de identidade), o small passou de 0 para 14 das 14 perguntas
+ensinadas respondidas como esperado, em 4 minutos de CPU. O modelo memoriza a resposta: perguntas de redação
+parecida tendem a receber a mesma resposta, mesmo quando o assunto é outro.
+
+---
+
+## Entregas por sprint
+
+Todas as sprints e a entrega final estão concluídas. A tabela resume onde está cada parte; os entregáveis
+numerados de cada sprint e os comandos para reproduzi-los estão logo abaixo, recolhidos.
+
+| Sprint | Tema | Código | Experimentos e resultados | Relatório | Glossário | Notebook | Validador |
+|---|---|---|---|---|---|---|---|
+| 1 | Introdução aos LLMs | [`verificar_ambiente.py`](src/verificar_ambiente.py) | — | [relatório](reports/sprint01-relatorio.md) | [cap. 1](technical-glossary/capitulo-01.md) | [notebook](notebook/sprint01-leitura-cap01-apendice-a.ipynb) | — |
+| 2 | Processamento de texto | [`tokenizacao.py`](src/tokenizacao.py), [`dados.py`](src/dados.py), [`embeddings.py`](src/embeddings.py) | [experimentos](experiments/sprint02-texto/), [resultados](results-by-sprints/sprint02/) | [relatório](reports/sprint02-relatorio.md) | [cap. 2](technical-glossary/capitulo-02.md) | [notebook](notebook/sprint02-processamento-de-texto.ipynb) | [`validar_dados.py`](src/validar_dados.py) (38) |
+| 3 | Mecanismos de atenção | [`attention.py`](src/attention.py) | [experimentos](experiments/sprint03-atencao/), [resultados](results-by-sprints/sprint03/) | [relatório](reports/sprint03-relatorio.md) | [cap. 3](technical-glossary/capitulo-03.md) | [notebook](notebook/sprint03-mecanismos-de-atencao.ipynb) | [`validar_atencao.py`](src/validar_atencao.py) (28) |
+| 4 | Arquitetura GPT | [`gpt.py`](src/gpt.py), [`geracao.py`](src/geracao.py) | [experimentos](experiments/sprint04-gpt/), [resultados](results-by-sprints/sprint04/) | [relatório](reports/sprint04-relatorio.md) | [cap. 4](technical-glossary/capitulo-04.md) | [notebook](notebook/sprint04-arquitetura-gpt.ipynb) | [`validar_gpt.py`](src/validar_gpt.py) (38) |
+| 5 | Treinamento | [`treinamento.py`](src/treinamento.py), [`checkpoint.py`](src/checkpoint.py) | [experimentos](experiments/sprint05-treinamento/), [resultados](results-by-sprints/sprint05/) | [relatório](reports/sprint05-relatorio.md) | [cap. 5](technical-glossary/capitulo-05.md) | [notebook](notebook/sprint05-treinamento.ipynb) | [`validar_treinamento.py`](src/validar_treinamento.py) (27) |
+| 6 | Pesos pré-treinados e fine-tuning | [`pesos_pretreinados.py`](src/pesos_pretreinados.py), [`classificacao.py`](src/classificacao.py), [`instrucoes.py`](src/instrucoes.py) | [experimentos](experiments/sprint06-fine-tuning/), [resultados](results-by-sprints/sprint06/) | [relatório](reports/sprint06-relatorio.md) | [cap. 6](technical-glossary/capitulo-06.md), [cap. 7](technical-glossary/capitulo-07.md) | [notebook](notebook/sprint06-fine-tuning.ipynb) | [`validar_fine_tuning.py`](src/validar_fine_tuning.py) (56) |
+| Final | Projeto completo | [`demonstracao_pipeline.py`](src/demonstracao_pipeline.py) | — | [relatório final](reports/relatorio-final.md) | [consolidado](technical-glossary/glossario-consolidado.md) (160 termos) | — | — |
+
+O número entre parênteses é a quantidade de verificações automáticas de cada validador (187 no total).
+Cada um roda com `uv run python src/<validador>`.
 
 As instruções de cada sprint estão em [`documentation/instrucoes-sprints/`](documentation/instrucoes-sprints/).
+
+<details>
+<summary><b>Sprint 0 — preparação do ambiente</b>: entregáveis e comandos</summary>
 
 **Sprint 0 — preparação do ambiente.** Repositório, ambiente validado por
 [`src/verificar_ambiente.py`](src/verificar_ambiente.py) e leitura do Apêndice A (PyTorch), com
 respostas em [`notebook/sprint01-leitura-cap01-apendice-a.ipynb`](notebook/sprint01-leitura-cap01-apendice-a.ipynb).
+
+</details>
+
+<details>
+<summary><b>Sprint 1 — introdução aos LLMs</b>: entregáveis e comandos</summary>
 
 **Sprint 1 — introdução aos LLMs.**
 
@@ -225,6 +254,11 @@ respostas em [`notebook/sprint01-leitura-cap01-apendice-a.ipynb`](notebook/sprin
 | Respostas da leitura do Capítulo 1 e do Apêndice A | [`notebook/sprint01-leitura-cap01-apendice-a.ipynb`](notebook/sprint01-leitura-cap01-apendice-a.ipynb) |
 | Mapa conceitual da arquitetura GPT | [`reports/sprint01-relatorio.md`](reports/sprint01-relatorio.md) |
 | Glossário do Capítulo 1 | [`technical-glossary/capitulo-01.md`](technical-glossary/capitulo-01.md) |
+
+</details>
+
+<details>
+<summary><b>Sprint 2 — processamento de texto</b>: entregáveis e comandos</summary>
 
 **Sprint 2 — processamento de texto.** Tokenização (expressão regular e BPE), vocabulário e Token IDs,
 pares entrada/alvo, DataLoader e embeddings de token e posicionais, com oito experimentos.
@@ -246,6 +280,11 @@ python src/validar_dados.py                         # 38 verificações contra o
 cd experiments/sprint02-texto && python executar_todos.py
 ```
 
+</details>
+
+<details>
+<summary><b>Sprint 3 — mecanismos de atenção</b>: entregáveis e comandos</summary>
+
 **Sprint 3 — mecanismos de atenção.** Implementação de self-attention, scaled dot-product attention,
 causal attention e multi-head attention, com oito experimentos e visualização das matrizes de
 atenção.
@@ -264,6 +303,11 @@ atenção.
 python src/validar_atencao.py                       # 28 verificações contra o livro
 cd experiments/sprint03-atencao && python executar_todos.py
 ```
+
+</details>
+
+<details>
+<summary><b>Sprint 4 — arquitetura GPT</b>: entregáveis e comandos</summary>
 
 **Sprint 4 — arquitetura GPT.** LayerNorm, GELU, FeedForward e conexões residuais integrados à
 Multi-Head Attention da Sprint 3 em um Transformer Block; blocos empilhados em um modelo GPT que produz
@@ -286,6 +330,11 @@ experimentos.
 python src/validar_gpt.py                           # 38 verificações contra o livro
 cd experiments/sprint04-gpt && python executar_todos.py
 ```
+
+</details>
+
+<details>
+<summary><b>Sprint 5 — treinamento e avaliação</b>: entregáveis e comandos</summary>
 
 **Sprint 5 — treinamento e avaliação.** Perda de entropia cruzada e perplexidade sobre os conjuntos de
 treino e validação, laço de treinamento com AdamW, treino do GPT-2 124M (perda de treino 10,99 → 0,83 em
@@ -316,6 +365,11 @@ uv run python experiments/sprint05-treinamento/treinar_base.py   # treino base +
 cd experiments/sprint05-treinamento && uv run python executar_todos.py
 ```
 
+</details>
+
+<details>
+<summary><b>Sprint 6 — pesos pré-treinados e fine-tuning</b>: entregáveis e comandos</summary>
+
 **Sprint 6 — pesos pré-treinados e fine-tuning.** Os pesos do GPT-2 124M publicados pela OpenAI são
 carregados no mesmo `GPTModel` da Sprint 4 (perplexidade 58.916 → 41,9 em relação aos pesos aleatórios) e
 o modelo é ajustado a duas tarefas: classificar SMS como spam (acurácia no teste 45,4% → 98,1%, F1 0,979)
@@ -345,6 +399,11 @@ uv run python experiments/sprint06-fine-tuning/treinar_classificador.py   # ~40 
 uv run python experiments/sprint06-fine-tuning/treinar_instrucoes.py      # ~15 min em CPU
 ```
 
+</details>
+
+<details>
+<summary><b>Entrega final</b>: entregáveis e comandos</summary>
+
 **Entrega final.** O pipeline completo — texto, tokens, embeddings, atenção, GPT, treinamento, geração,
 pesos pré-treinados e fine-tuning — roda de ponta a ponta com os módulos de `src/`:
 
@@ -358,9 +417,64 @@ uv run python src/demonstracao_pipeline.py
 | Glossário consolidado (160 termos, Capítulos 1 a 7) | [`technical-glossary/glossario-consolidado.md`](technical-glossary/glossario-consolidado.md) |
 | Integração do pipeline | [`src/demonstracao_pipeline.py`](src/demonstracao_pipeline.py) |
 
+</details>
+
 ---
 
-## Critérios de avaliação
+## A disciplina
+
+<details>
+<summary><b>Metodologia de desenvolvimento</b></summary>
+
+Toda sprint segue o mesmo ciclo de trabalho, definido pelo componente curricular:
+
+**Leitura → Glossário → Quiz → Implementação → Experimentação → Análise**
+
+1. **Leitura orientada** — leitura prévia dos capítulos indicados, priorizando a compreensão dos
+   conceitos, da arquitetura dos algoritmos e das relações entre os componentes do modelo.
+2. **Glossário técnico** — registro cumulativo dos termos introduzidos no capítulo. O glossário não é
+   uma tradução: cada entrada descreve o significado do termo e sua **função dentro do modelo de
+   linguagem**. Detalhes do formato em [`technical-glossary/`](technical-glossary/).
+3. **Quiz** — avaliação individual e periódica de compreensão conceitual, podendo cobrir conceitos,
+   interpretação de código, parâmetros e operações matemáticas.
+4. **Implementação** — atividade prática correspondente ao capítulo. A reprodução literal do código do
+   livro ou de repositórios públicos não caracteriza o desenvolvimento da atividade; a implementação
+   deve demonstrar domínio dos conceitos.
+5. **Experimentação** — variação de parâmetros, configurações ou dados, para observar o impacto sobre
+   comportamento, desempenho ou custo computacional.
+6. **Análise dos resultados** — interpretação técnica dos resultados, relacionando-os aos conceitos
+   estudados. Gráficos e números isolados, sem discussão, não bastam.
+
+</details>
+
+<details>
+<summary><b>Cronograma</b></summary>
+
+| Data | Sprint | Capítulo | Atividades |
+|---|---|---|---|
+| 30/07 | Sprint 0 | Preparação | Apresentação do projeto, organização dos grupos, instalação do ambiente (Python, Git, PyTorch) e estruturação do repositório |
+| 06/08 | Sprint 1 | Cap. 1 | Introdução aos LLMs. Leitura orientada, glossário, Quiz 1 e mapa conceitual da arquitetura GPT |
+| 13/08 | Sprint 1 | Cap. 1 | Discussão técnica, apresentação dos conceitos fundamentais e entrega da Sprint 1 |
+| 20/08 | Sprint 2 | Cap. 2 | Tokenização, vocabulário, Token IDs e preparação dos conjuntos de dados |
+| 27/08 | Sprint 2 | Cap. 2 | Embeddings, Positional Embeddings, DataLoader, experimentos e entrega da Sprint 2 |
+| 03/09 | Sprint 3 | Cap. 3 | Introdução aos mecanismos de *attention* e implementação de *self-attention* |
+| 10/09 | Sprint 3 | Cap. 3 | Scaled Dot-Product Attention, Causal Attention e experimentação |
+| 17/09 | Sprint 3 | Cap. 3 | Multi-Head Attention, experimentos comparativos e documentação técnica |
+| 24/09 | Sprint 3 | Cap. 3 | Integração dos mecanismos de atenção, Quiz 3 e entrega da Sprint 3 |
+| 01/10 | — | — | Simpósio das Engenharias (sem entrega) |
+| 08/10 | — | — | Avaliação A1/2 — Lógica Fuzzy (sem entrega) |
+| 15/10 | Sprint 4 | Cap. 4 | Arquitetura GPT, Transformer Block, Layer Normalization e Feed Forward Network |
+| 22/10 | Sprint 4 | Cap. 4 | Residual Connections, integração dos blocos Transformer e construção do modelo GPT |
+| 29/10 | Sprint 4 | Cap. 4 | Inferência, geração de texto, experimentos, documentação e entrega da Sprint 4 |
+| 05/11 | Sprint 5 | Cap. 5 | Treinamento do modelo, função de perda, otimizadores e ciclo de treinamento |
+| 12/11 | Sprint 5 | Cap. 5 | Avaliação do treinamento, geração de texto, experimentos com hiperparâmetros e documentação |
+| 19/11 | Sprint 6 | Cap. 6 e 7 | Fine-Tuning, adaptação para tarefas específicas, integração do projeto e preparação da apresentação |
+| 26/11 | — | — | Avaliação A1/3 — Redes Neurais (sem entrega) |
+| 03/12 | Entrega Final | Projeto completo | Repositório final, glossário consolidado e relatório técnico |
+
+</details>
+
+### Critérios de avaliação
 
 | Critério | Peso |
 |---|---|

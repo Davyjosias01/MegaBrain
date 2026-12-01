@@ -31,3 +31,6 @@ Building LLMs From Scratch.pdf
 .idea/
 Thumbs.db
 desktop.ini
+
+# Acervo pessoal de PDFs: não faz parte do projeto e não deve ir para o repositório público
+Livros/
