@@ -13,6 +13,14 @@ Projeto Integrador da disciplina de **Inteligência Artificial e Sistemas Inteli
 
 ---
 
+## Vídeo de apresentação
+
+[![Assistir ao vídeo no YouTube](https://img.shields.io/badge/YouTube-Assistir_ao_v%C3%ADdeo_de_apresenta%C3%A7%C3%A3o-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/feZbc771xQU)
+
+Apresentação do projeto em vídeo: <https://youtu.be/feZbc771xQU>.
+
+---
+
 ## Sobre o projeto
 
 Este repositório acompanha a construção **incremental e do zero** de um Large Language Model (LLM)
