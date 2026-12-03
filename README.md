@@ -164,14 +164,28 @@ das sprints.
 - O ambiente da seção [Ambiente de desenvolvimento](#ambiente-de-desenvolvimento) (`uv sync`). A página não
   usa nenhuma dependência além das do projeto.
 - **Um checkpoint do fine-tuning de instruções em `modelos/`.** Arquivos de modelo não são versionados
-  (têm de 0,6 a 1,7 GB), então ele precisa ser gerado ou copiado para lá.
+  (têm de 0,6 a 1,7 GB): baixe o modelo pronto ou gere um, como no passo 1.
 - **Memória livre:** cerca de 2 GB para o GPT-2 small e 4 GB para o medium. Não precisa de GPU.
-- **Disco e internet, só na primeira vez:** o treino baixa os pesos do GPT-2 small (548 MB) e grava um
-  checkpoint de 635 MB.
+- **Disco e internet, só na primeira vez:** 1,6 GB para o modelo pronto; quem treina baixa os pesos do
+  GPT-2 small (548 MB) e grava um checkpoint de 635 MB.
 
 ### Passo a passo
 
-1. Gere o modelo. O treino da Sprint 6 leva cerca de 15 minutos em CPU e grava `modelos/instrucoes-gpt2.pt`:
+1. Obtenha um modelo, de uma das duas formas.
+
+   **Baixar o modelo pronto** (1,54 GB, sem treinar nada):
+   [`instrucoes-medium-ensinado.pt` no MediaFire](https://www.mediafire.com/file/2rj4et2crclwyyv/instrucoes-medium-ensinado.pt/file).
+   Salve o arquivo em `modelos/`, com esse nome. É o GPT-2 medium (355M) ajustado no Google Colab com os
+   913 exemplos do livro e cerca de 323 mil exemplos de instrução de dois datasets do Hugging Face, e
+   depois com uma resposta ensinada por
+   [`ensinar_respostas.py`](experiments/sprint06-fine-tuning/ensinar_respostas.py) (perguntas sobre
+   *farm aura*); perguntas de redação parecida podem receber essa mesma resposta. Para conferir o
+   download, o SHA-256 do arquivo é
+   `204c40acf032bb54539d8f446a69b13b124920ed3244680dd38afdc7e79b55c5`
+   (`Get-FileHash modelos/instrucoes-medium-ensinado.pt` no PowerShell, `sha256sum` no Linux).
+
+   **Ou gerar o modelo da Sprint 6.** O treino leva cerca de 15 minutos em CPU e grava
+   `modelos/instrucoes-gpt2.pt`:
 
    ```bash
    uv run python experiments/sprint06-fine-tuning/treinar_instrucoes.py
@@ -180,7 +194,13 @@ das sprints.
    Quem treinou no Colab com [`megabrain-colab.ipynb`](notebook/megabrain-colab.ipynb) pode, em vez disso,
    baixar o `instrucoes-gpt2.pt` do Drive para a pasta `modelos/`.
 
-2. Suba a página:
+2. Suba a página. Com o modelo baixado:
+
+   ```bash
+   uv run python app/servidor.py --modelo modelos/instrucoes-medium-ensinado.pt
+   ```
+
+   Com o modelo gerado pelo treino, que é o padrão:
 
    ```bash
    uv run python app/servidor.py
@@ -191,7 +211,7 @@ das sprints.
 Para usar outro arquivo de modelo ou outra porta (se a 8000 estiver ocupada):
 
 ```bash
-uv run python app/servidor.py --modelo modelos/instrucoes-medium.pt --porta 8010
+uv run python app/servidor.py --modelo modelos/instrucoes-medium-ensinado.pt --porta 8010
 ```
 
 ### O que esperar
